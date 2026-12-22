@@ -1,0 +1,15 @@
+version: 2
+
+seeds:
+  - name: legacy_supplier_spend_baseline
+    description: Output of the legacy SQL Server procedure usp_SupplierSpendSummary, captured before migration.
+    config:
+      column_types:
+        VendorID: number(38,0)
+        VendorAccountNumber: varchar
+        VendorName: varchar
+        SpendMonth: date
+        OrderCount: number(38,0)
+        LineCount: number(38,0)
+        SpendUSD: number(19,2)
+        SpendGBP: number(19,2)
