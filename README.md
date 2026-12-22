@@ -100,6 +100,5 @@ flowchart TB
 
 ## Still to add
 
-- Data Factory pipeline definitions (JSON) in an `adf/` folder
 - Scheduling: a Data Factory trigger, the Snowflake load called from the pipeline, and a dbt job
 - CI: run `dbt build` on every pull request
