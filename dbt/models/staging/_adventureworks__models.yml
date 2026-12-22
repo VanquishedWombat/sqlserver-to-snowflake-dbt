@@ -1,0 +1,149 @@
+version: 2
+
+models:
+  - name: stg_adventureworks__purchaseorderheader
+    columns:
+      - name: purchase_order_id
+        data_tests:
+          - unique
+          - not_null
+      - name: vendor_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_adventureworks__vendor')
+                field: vendor_id
+      - name: status_code
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4]
+                quote: false
+
+  - name: stg_adventureworks__purchaseorderdetail
+    columns:
+      - name: purchase_order_detail_id
+        data_tests:
+          - unique
+          - not_null
+      - name: purchase_order_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_adventureworks__purchaseorderheader')
+                field: purchase_order_id
+      - name: product_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_adventureworks__product')
+                field: product_id
+
+  - name: stg_adventureworks__vendor
+    columns:
+      - name: vendor_id
+        data_tests:
+          - unique
+          - not_null
+
+  - name: stg_adventureworks__productvendor
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - product_id
+              - vendor_id
+    columns:
+      - name: product_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_adventureworks__product')
+                field: product_id
+      - name: vendor_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_adventureworks__vendor')
+                field: vendor_id
+
+  - name: stg_adventureworks__product
+    columns:
+      - name: product_id
+        data_tests:
+          - unique
+          - not_null
+      - name: product_subcategory_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_adventureworks__productsubcategory')
+                field: product_subcategory_id
+
+  - name: stg_adventureworks__productcategory
+    columns:
+      - name: product_category_id
+        data_tests:
+          - unique
+          - not_null
+
+  - name: stg_adventureworks__productsubcategory
+    columns:
+      - name: product_subcategory_id
+        data_tests:
+          - unique
+          - not_null
+      - name: product_category_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_adventureworks__productcategory')
+                field: product_category_id
+
+  - name: stg_adventureworks__productcosthistory
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - product_id
+              - start_date
+    columns:
+      - name: product_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_adventureworks__product')
+                field: product_id
+
+  - name: stg_adventureworks__currency
+    columns:
+      - name: currency_code
+        data_tests:
+          - unique
+          - not_null
+
+  - name: stg_adventureworks__currencyrate
+    columns:
+      - name: currency_rate_id
+        data_tests:
+          - unique
+          - not_null
+      - name: from_currency_code
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_adventureworks__currency')
+                field: currency_code
+      - name: to_currency_code
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_adventureworks__currency')
+                field: currency_code
