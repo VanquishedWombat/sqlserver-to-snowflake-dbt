@@ -1,0 +1,141 @@
+{
+	"name": "pl_copy_dimensions",
+	"properties": {
+		"description": "Full load of the dimension tables from SQL Server to the data lake as Parquet, looping over a table list.",
+		"activities": [
+			{
+				"name": "foreach_table",
+				"type": "ForEach",
+				"dependsOn": [],
+				"userProperties": [],
+				"typeProperties": {
+					"items": {
+						"value": "@pipeline().parameters.tables",
+						"type": "Expression"
+					},
+					"isSequential": true,
+					"activities": [
+						{
+							"name": "copy_table_to_lake",
+							"description": "Copies one source table to the data lake as Parquet. Runs once per table in the loop.",
+							"type": "Copy",
+							"dependsOn": [],
+							"policy": {
+								"timeout": "0.12:00:00",
+								"retry": 0,
+								"retryIntervalInSeconds": 30,
+								"secureOutput": false,
+								"secureInput": false
+							},
+							"userProperties": [
+								{
+									"name": "Source",
+									"value": "@{item().schema}.@{item().table}"
+								},
+								{
+									"name": "Destination",
+									"value": "landing/@{concat('raw/adventureworks/', item().schema, '/', item().table)}/"
+								}
+							],
+							"typeProperties": {
+								"source": {
+									"type": "SqlServerSource",
+									"queryTimeout": "02:00:00",
+									"partitionOption": "None"
+								},
+								"sink": {
+									"type": "ParquetSink",
+									"storeSettings": {
+										"type": "AzureBlobFSWriteSettings"
+									},
+									"formatSettings": {
+										"type": "ParquetWriteSettings"
+									}
+								},
+								"enableStaging": false,
+								"translator": {
+									"type": "TabularTranslator",
+									"typeConversion": true,
+									"typeConversionSettings": {
+										"allowDataTruncation": true,
+										"treatBooleanAsNumber": false
+									}
+								}
+							},
+							"inputs": [
+								{
+									"referenceName": "ds_sql_table",
+									"type": "DatasetReference",
+									"parameters": {
+										"schema_name": {
+											"value": "@item().schema",
+											"type": "Expression"
+										},
+										"table_name": {
+											"value": "@item().table",
+											"type": "Expression"
+										}
+									}
+								}
+							],
+							"outputs": [
+								{
+									"referenceName": "ds_adls_parquet",
+									"type": "DatasetReference",
+									"parameters": {
+										"folder_path": {
+											"value": "@concat('raw/adventureworks/', item().schema, '/', item().table)",
+											"type": "Expression"
+										}
+									}
+								}
+							]
+						}
+					]
+				}
+			}
+		],
+		"parameters": {
+			"tables": {
+				"type": "array",
+				"defaultValue": [
+					{
+						"schema": "Purchasing",
+						"table": "Vendor"
+					},
+					{
+						"schema": "Purchasing",
+						"table": "ProductVendor"
+					},
+					{
+						"schema": "Production",
+						"table": "Product"
+					},
+					{
+						"schema": "Production",
+						"table": "ProductCategory"
+					},
+					{
+						"schema": "Production",
+						"table": "ProductSubcategory"
+					},
+					{
+						"schema": "Production",
+						"table": "ProductCostHistory"
+					},
+					{
+						"schema": "Sales",
+						"table": "Currency"
+					},
+					{
+						"schema": "Sales",
+						"table": "CurrencyRate"
+					}
+				]
+			}
+		},
+		"annotations": [],
+		"lastPublishTime": "2026-12-21T15:41:20Z"
+	},
+	"type": "Microsoft.DataFactory/factories/pipelines"
+}

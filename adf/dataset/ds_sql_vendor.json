@@ -1,0 +1,54 @@
+{
+	"name": "ds_sql_vendor",
+	"properties": {
+		"linkedServiceName": {
+			"referenceName": "ls_sqlserver_adventureworks",
+			"type": "LinkedServiceReference"
+		},
+		"annotations": [],
+		"type": "SqlServerTable",
+		"schema": [
+			{
+				"name": "BusinessEntityID",
+				"type": "int",
+				"precision": 10
+			},
+			{
+				"name": "AccountNumber",
+				"type": "nvarchar"
+			},
+			{
+				"name": "Name",
+				"type": "nvarchar"
+			},
+			{
+				"name": "CreditRating",
+				"type": "tinyint",
+				"precision": 3
+			},
+			{
+				"name": "PreferredVendorStatus",
+				"type": "bit"
+			},
+			{
+				"name": "ActiveFlag",
+				"type": "bit"
+			},
+			{
+				"name": "PurchasingWebServiceURL",
+				"type": "nvarchar"
+			},
+			{
+				"name": "ModifiedDate",
+				"type": "datetime",
+				"precision": 23,
+				"scale": 3
+			}
+		],
+		"typeProperties": {
+			"schema": "Purchasing",
+			"table": "Vendor"
+		}
+	},
+	"type": "Microsoft.DataFactory/factories/datasets"
+}

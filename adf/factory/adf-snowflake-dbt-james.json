@@ -1,0 +1,16 @@
+{
+	"name": "adf-snowflake-dbt-james",
+	"properties": {
+		"trustModeClaimForMi": {
+			"value": "Disabled",
+			"editable": true,
+			"isExplicitlySet": false
+		}
+	},
+	"location": "uksouth",
+	"identity": {
+		"type": "SystemAssigned",
+		"principalId": "af02f5b1-b971-4d78-a16a-cb61315e26c4",
+		"tenantId": "6d5aa714-adf8-48ec-a9ce-543dc223af3b"
+	}
+}

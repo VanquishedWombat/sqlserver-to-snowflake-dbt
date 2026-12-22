@@ -1,0 +1,246 @@
+{
+	"name": "pl_copy_purchase_orders_incremental",
+	"properties": {
+		"description": "Incremental load of purchase order headers and lines from SQL Server to the data lake, using a ModifiedDate watermark.",
+		"activities": [
+			{
+				"name": "ForEach1",
+				"type": "ForEach",
+				"dependsOn": [],
+				"userProperties": [],
+				"typeProperties": {
+					"items": {
+						"value": "@pipeline().parameters.tables",
+						"type": "Expression"
+					},
+					"isSequential": true,
+					"activities": [
+						{
+							"name": "lookup_old_watermark",
+							"type": "Lookup",
+							"dependsOn": [],
+							"policy": {
+								"timeout": "0.12:00:00",
+								"retry": 0,
+								"retryIntervalInSeconds": 30,
+								"secureOutput": false,
+								"secureInput": false
+							},
+							"userProperties": [],
+							"typeProperties": {
+								"source": {
+									"type": "SqlServerSource",
+									"sqlReaderQuery": {
+										"value": "@concat('SELECT watermark_value FROM dbo.etl_watermark WHERE table_name = ''', item().schema, '.', item().table, '''')",
+										"type": "Expression"
+									},
+									"queryTimeout": "02:00:00",
+									"partitionOption": "None"
+								},
+								"dataset": {
+									"referenceName": "ds_sql_table",
+									"type": "DatasetReference",
+									"parameters": {
+										"schema_name": "dbo",
+										"table_name": "etl_watermark"
+									}
+								}
+							}
+						},
+						{
+							"name": "Lookup_new_watermark",
+							"type": "Lookup",
+							"dependsOn": [],
+							"policy": {
+								"timeout": "0.12:00:00",
+								"retry": 0,
+								"retryIntervalInSeconds": 30,
+								"secureOutput": false,
+								"secureInput": false
+							},
+							"userProperties": [],
+							"typeProperties": {
+								"source": {
+									"type": "SqlServerSource",
+									"sqlReaderQuery": {
+										"value": "@concat('SELECT MAX(ModifiedDate) AS new_watermark FROM ', item().schema, '.', item().table)",
+										"type": "Expression"
+									},
+									"queryTimeout": "02:00:00",
+									"partitionOption": "None"
+								},
+								"dataset": {
+									"referenceName": "ds_sql_table",
+									"type": "DatasetReference",
+									"parameters": {
+										"schema_name": "dbo",
+										"table_name": "etl_watermark"
+									}
+								}
+							}
+						},
+						{
+							"name": "if_new_rows",
+							"description": "Fork depending on whether there is new data to avoid downstream issues with zero row files.",
+							"type": "IfCondition",
+							"dependsOn": [
+								{
+									"activity": "Lookup_new_watermark",
+									"dependencyConditions": [
+										"Succeeded"
+									]
+								},
+								{
+									"activity": "lookup_old_watermark",
+									"dependencyConditions": [
+										"Succeeded"
+									]
+								}
+							],
+							"userProperties": [],
+							"typeProperties": {
+								"expression": {
+									"value": "@greater(ticks(activity('lookup_new_watermark').output.firstRow.new_watermark), ticks(activity('lookup_old_watermark').output.firstRow.watermark_value))",
+									"type": "Expression"
+								},
+								"ifTrueActivities": [
+									{
+										"name": "copy_changed_rows",
+										"type": "Copy",
+										"dependsOn": [],
+										"policy": {
+											"timeout": "0.12:00:00",
+											"retry": 0,
+											"retryIntervalInSeconds": 30,
+											"secureOutput": false,
+											"secureInput": false
+										},
+										"userProperties": [],
+										"typeProperties": {
+											"source": {
+												"type": "SqlServerSource",
+												"sqlReaderQuery": {
+													"value": "@concat('SELECT * FROM ', item().schema, '.', item().table, ' WHERE ModifiedDate > ''', activity('lookup_old_watermark').output.firstRow.watermark_value, ''' AND ModifiedDate <= ''', activity('lookup_new_watermark').output.firstRow.new_watermark, '''')",
+													"type": "Expression"
+												},
+												"queryTimeout": "02:00:00",
+												"partitionOption": "None"
+											},
+											"sink": {
+												"type": "ParquetSink",
+												"storeSettings": {
+													"type": "AzureBlobFSWriteSettings"
+												},
+												"formatSettings": {
+													"type": "ParquetWriteSettings"
+												}
+											},
+											"enableStaging": false,
+											"translator": {
+												"type": "TabularTranslator",
+												"typeConversion": true,
+												"typeConversionSettings": {
+													"allowDataTruncation": true,
+													"treatBooleanAsNumber": false
+												}
+											}
+										},
+										"inputs": [
+											{
+												"referenceName": "ds_sql_table",
+												"type": "DatasetReference",
+												"parameters": {
+													"schema_name": {
+														"value": "@item().schema",
+														"type": "Expression"
+													},
+													"table_name": {
+														"value": "@item().table",
+														"type": "Expression"
+													}
+												}
+											}
+										],
+										"outputs": [
+											{
+												"referenceName": "ds_adls_parquet",
+												"type": "DatasetReference",
+												"parameters": {
+													"folder_path": {
+														"value": "@concat('raw/adventureworks/', item().schema, '/', item().table, '/', formatDateTime(utcNow(), 'yyyyMMdd_HHmmss'))",
+														"type": "Expression"
+													}
+												}
+											}
+										]
+									},
+									{
+										"name": "update_watermark",
+										"type": "SqlServerStoredProcedure",
+										"dependsOn": [
+											{
+												"activity": "copy_changed_rows",
+												"dependencyConditions": [
+													"Succeeded"
+												]
+											}
+										],
+										"policy": {
+											"timeout": "0.12:00:00",
+											"retry": 0,
+											"retryIntervalInSeconds": 30,
+											"secureOutput": false,
+											"secureInput": false
+										},
+										"userProperties": [],
+										"typeProperties": {
+											"storedProcedureName": "dbo.usp_update_watermark",
+											"storedProcedureParameters": {
+												"table_name": {
+													"value": {
+														"value": "@concat(item().schema, '.', item().table)",
+														"type": "Expression"
+													},
+													"type": "String"
+												},
+												"watermark_value": {
+													"value": {
+														"value": "@activity('lookup_new_watermark').output.firstRow.new_watermark",
+														"type": "Expression"
+													},
+													"type": "Datetime"
+												}
+											}
+										},
+										"linkedServiceName": {
+											"referenceName": "ls_sqlserver_adventureworks",
+											"type": "LinkedServiceReference"
+										}
+									}
+								]
+							}
+						}
+					]
+				}
+			}
+		],
+		"parameters": {
+			"tables": {
+				"type": "array",
+				"defaultValue": [
+					{
+						"schema": "Purchasing",
+						"table": "PurchaseOrderHeader"
+					},
+					{
+						"schema": "Purchasing",
+						"table": "PurchaseOrderDetail"
+					}
+				]
+			}
+		},
+		"annotations": [],
+		"lastPublishTime": "2026-12-21T17:45:44Z"
+	},
+	"type": "Microsoft.DataFactory/factories/pipelines"
+}

@@ -1,0 +1,7 @@
+{
+	"name": "ir-workspace-sqlserver",
+	"properties": {
+		"type": "SelfHosted",
+		"description": "Self-hosted runtime on the Amazon WorkSpace, connecting to SQL Server 2017 Express."
+	}
+}

@@ -1,0 +1,22 @@
+{
+	"name": "ls_sqlserver_adventureworks",
+	"type": "Microsoft.DataFactory/factories/linkedservices",
+	"properties": {
+		"description": "Legacy AdventureWorks source on SQL Server 2017 Express, via the self-hosted runtime.",
+		"annotations": [],
+		"type": "SqlServer",
+		"typeProperties": {
+			"server": "localhost\\SQLEXPRESS",
+			"database": "AdventureWorks",
+			"encrypt": "mandatory",
+			"trustServerCertificate": true,
+			"authenticationType": "SQL",
+			"userName": "adf_reader",
+			"encryptedCredential": "eyJDcmVkZW50aWFsSWQiOiJiMGRiODRjZi05NzY2LTQxYmMtOTMxMi0zZmQxYzllNmZlYzUiLCJWZXJzaW9uIjoiMi4wIiwiQ2xhc3NUeXBlIjoiTWljcm9zb2Z0LkRhdGFQcm94eS5Db3JlLkludGVyU2VydmljZURhdGFDb250cmFjdC5DcmVkZW50aWFsU1UwNkNZMTQifQ=="
+		},
+		"connectVia": {
+			"referenceName": "ir-workspace-sqlserver",
+			"type": "IntegrationRuntimeReference"
+		}
+	}
+}
