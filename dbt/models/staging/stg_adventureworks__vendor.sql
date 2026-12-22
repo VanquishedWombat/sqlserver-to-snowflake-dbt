@@ -1,5 +1,9 @@
 with source as (
     select * from {{ source('adventureworks', 'vendor') }}
+    qualify row_number() over (
+        partition by "BusinessEntityID"
+        order by _loaded_at desc, "ModifiedDate" desc
+    ) = 1
 ),
 
 renamed as (
