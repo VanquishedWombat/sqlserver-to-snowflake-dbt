@@ -8,7 +8,8 @@ with lines as (
         d.product_id,
         d.order_qty,
         d.unit_price_usd,
-        d.line_total_usd
+        d.line_total_usd,
+        greatest(d._loaded_at, h._loaded_at) as _loaded_at        
     from {{ ref('stg_adventureworks__purchaseorderdetail') }} as d
     join {{ ref('stg_adventureworks__purchaseorderheader') }} as h
         on h.purchase_order_id = d.purchase_order_id
@@ -50,6 +51,7 @@ select
     coalesce(m.matched_rate_date, f.currency_rate_date) as rate_date,
     coalesce(m.matched_rate, f.usd_to_gbp_rate)         as usd_to_gbp_rate,
     m.matched_rate is null                              as is_fallback_rate,
-    {{ to_gbp('m.line_total_usd', 'coalesce(m.matched_rate, f.usd_to_gbp_rate)') }} as line_total_gbp
+    {{ to_gbp('m.line_total_usd', 'coalesce(m.matched_rate, f.usd_to_gbp_rate)') }} as line_total_gbp,
+    m._loaded_at  
 from matched as m
 cross join first_rate as f

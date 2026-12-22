@@ -1,0 +1,38 @@
+version: 2
+
+models:
+  - name: fct_purchase_order_lines
+    columns:
+      - name: purchase_order_detail_id
+        data_tests:
+          - unique
+          - not_null
+      - name: vendor_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_vendor')
+                field: vendor_id
+      - name: product_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_product')
+                field: product_id
+      - name: usd_to_gbp_rate
+        data_tests:
+          - not_null
+
+  - name: dim_vendor
+    columns:
+      - name: vendor_id
+        data_tests:
+          - unique
+          - not_null
+
+  - name: dim_product
+    columns:
+      - name: product_id
+        data_tests:
+          - unique
+          - not_null
