@@ -50,6 +50,12 @@ models:
           - not_null
 
   - name: stg_adventureworks__productvendor
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - product_id
+              - vendor_id
     columns:
       - name: product_id
         data_tests:
@@ -101,6 +107,12 @@ models:
                 field: product_category_id
 
   - name: stg_adventureworks__productcosthistory
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - product_id
+              - start_date
     columns:
       - name: product_id
         data_tests:
