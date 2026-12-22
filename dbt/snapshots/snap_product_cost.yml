@@ -1,0 +1,8 @@
+snapshots:
+  - name: snap_product_cost
+    relation: ref('stg_adventureworks__product')
+    config:
+      schema: snapshots
+      unique_key: product_id
+      strategy: timestamp
+      updated_at: modified_date
